@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#06234d"/>
+      <stop offset=".38" stop-color="#116a9c"/>
+      <stop offset=".72" stop-color="#83c9d5"/>
+      <stop offset="1" stop-color="#d8e6bb"/>
+    </linearGradient>
+    <radialGradient id="sun-glow" cx=".72" cy=".35" r=".55">
+      <stop offset="0" stop-color="#e5ffff" stop-opacity=".85"/>
+      <stop offset=".24" stop-color="#a8eff0" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#7bd5e7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a3ffbd" stop-opacity="0"/>
+      <stop offset=".38" stop-color="#bdffd0" stop-opacity=".32"/>
+      <stop offset=".68" stop-color="#d8ffff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#7ae5eb" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="distant-hill" x1="0" y1="0" x2=".2" y2="1">
+      <stop offset="0" stop-color="#7da866"/>
+      <stop offset="1" stop-color="#3e754b"/>
+    </linearGradient>
+    <linearGradient id="middle-hill" x1=".2" y1="0" x2=".7" y2="1">
+      <stop offset="0" stop-color="#6eac5c"/>
+      <stop offset=".55" stop-color="#32754a"/>
+      <stop offset="1" stop-color="#15573b"/>
+    </linearGradient>
+    <linearGradient id="foreground-hill" x1=".1" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#357b48"/>
+      <stop offset="1" stop-color="#073c2e"/>
+    </linearGradient>
+    <filter id="soft-glow" x="-.3" y="-.6" width="1.6" height="2.2">
+      <feGaussianBlur stdDeviation="30"/>
+    </filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1920v1080H0z"/>
+  <path fill="url(#sun-glow)" d="M0 0h1920v800H0z"/>
+  <g fill="none" stroke="url(#aurora)" filter="url(#soft-glow)" opacity=".8">
+    <path stroke-width="145" d="M-120 565C160 290 405 322 650 492s480 249 735 49 383-228 665-64"/>
+    <path stroke-width="70" opacity=".8" d="M-80 622C190 402 415 407 655 547s484 216 710 43 405-183 625-58"/>
+  </g>
+  <path fill="#759b63" opacity=".76" d="M0 741c220-70 389-166 588-130 178 32 268 109 432 67 193-49 270-177 466-159 161 14 287 98 434 39v522H0z"/>
+  <path fill="url(#distant-hill)" d="M0 794c210-63 349-177 567-148 192 25 280 119 451 91 199-33 328-171 520-157 165 12 256 84 382 44v456H0z"/>
+  <path fill="url(#middle-hill)" d="M0 855c202-100 400-125 578-81 167 41 265 94 418 54 196-51 330-159 507-123 162 33 263 92 417 33v342H0z"/>
+  <path fill="url(#foreground-hill)" d="M0 939c176-72 345-114 532-82 204 35 311 111 478 76 212-44 333-123 526-75 137 34 251 92 384 54v168H0z"/>
+  <path fill="none" stroke="#b3e28b" stroke-opacity=".28" stroke-width="5" d="M0 854c202-100 400-125 578-81 167 41 265 94 418 54 196-51 330-159 507-123 162 33 263 92 417 33"/>
+</svg>
