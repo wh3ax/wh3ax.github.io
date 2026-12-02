@@ -2,50 +2,127 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Wh3ax - Cybersecurity Links</title>
-    <meta name="theme-color" content="#050b0a">
-    <link rel="icon" href="https://avatars.githubusercontent.com/wh3ax?s=64">
-    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/styles.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#008080" />
+    <meta name="description" content="Will's desktop — links, projects, and more." />
+    <title>Will's desktop</title>
+    <link rel="icon" href="https://avatars.githubusercontent.com/wh3ax?s=64" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <script src="js/script.js" defer></script>
   </head>
   <body>
-    <canvas id="starfield-canvas" aria-hidden="true"></canvas>
-    <div class="scanlines" aria-hidden="true"></div>
-    <div class="code-flash" aria-hidden="true"></div>
-    <main class="center">
-      <header class="profile">
-        <img class="avatar" src="https://avatars.githubusercontent.com/wh3ax?s=220" alt="wh3ax GitHub profile picture">
-        <p class="system-label">// SECURE NODE 03 // ONLINE</p>
-        <h1 data-text="wh3ax">wh3ax</h1>
-        <p class="role">Cybersecurity IT Guy and Designer</p>
-      </header>
+    <main id="desktop" class="desktop" aria-label="Will's desktop" inert>
+      <div class="desktop-icons" aria-label="Desktop shortcuts">
+        <button class="desktop-icon" data-app="my-computer" aria-label="Open My Computer">
+          <span class="icon-art computer-icon" aria-hidden="true"><span></span></span>
+          <span>My Computer</span>
+        </button>
+        <button class="desktop-icon" data-app="my-documents" aria-label="Open My Documents">
+          <span class="icon-art folder-icon" aria-hidden="true"></span>
+          <span>My Documents</span>
+        </button>
+        <button class="desktop-icon" data-app="github" aria-label="Open GitHub">
+          <span class="icon-art web-icon github-icon" aria-hidden="true">GH</span>
+          <span>GitHub</span>
+        </button>
+        <button class="desktop-icon" data-app="twitter" aria-label="Open Twitter">
+          <span class="icon-art web-icon twitter-icon" aria-hidden="true">t</span>
+          <span>Twitter</span>
+        </button>
+        <button class="desktop-icon" data-app="twitch" aria-label="Open Twitch">
+          <span class="icon-art web-icon twitch-icon" aria-hidden="true">▰</span>
+          <span>Twitch</span>
+        </button>
+        <button class="desktop-icon" data-app="discord" aria-label="Open WH3 Studios Discord">
+          <span class="icon-art web-icon discord-icon" aria-hidden="true">W</span>
+          <span>WH3 Studios<br />Discord</span>
+        </button>
+        <button class="desktop-icon" data-app="about" aria-label="Open About Will">
+          <span class="icon-art info-icon" aria-hidden="true">i</span>
+          <span>About Will</span>
+        </button>
+      </div>
 
-      <section class="cards">
-        <article class="card card-info">
-          <h2>Info & Links</h2>
-          <p class="desc">Connect with me or view my projects.</p>
-          <ul class="link-list">
-            <li><a href="https://github.com/wh3ax" target="_blank" rel="noopener">GitHub</a></li>
-            <li><a href="https://twitter.com/wh3ax" target="_blank" rel="noopener">Twitter</a></li>
-            <li><a href="https://twitch.tv/wh3ax" target="_blank" rel="noopener">Twitch</a></li>
-          </ul>
-        </article>
+      <aside class="gadgets" aria-label="Desktop gadgets">
+        <section class="gadget clock-gadget" aria-label="Desktop clock gadget">
+          <div class="gadget-clock-face" aria-hidden="true">
+            <span class="clock-hand hour-hand"></span>
+            <span class="clock-hand minute-hand"></span>
+            <span class="clock-center"></span>
+          </div>
+          <p>Local time</p>
+          <time id="gadget-clock"></time>
+        </section>
+        <section class="gadget sticky-gadget">
+          <h2>Sticky Note</h2>
+          <p>Remember to save your work before the computer asks nicely.</p>
+          <button data-app="my-documents">Open My Documents</button>
+        </section>
+      </aside>
 
-        <article class="card card-design">
-          <h2>Graphic Design</h2>
-          <p class="desc">Branding, digital assets and visual projects.</p>
-          <ul class="link-list">
-            <li><a href="https://discord.gg/jhS9Q948jN" target="_blank" rel="noopener">WH3 Studios Discord</a></li>
-          </ul>
-        </article>
-      </section>
+      <div id="windows" class="windows" aria-live="polite"></div>
 
-      <footer class="site-foot">
-        <small><span class="status-dot"></span> CONNECTION ENCRYPTED // EST. 2024</small>
+      <footer class="taskbar">
+        <button id="start-button" class="start-button" aria-label="Start menu" aria-expanded="false" aria-controls="start-menu">
+          <span class="start-flag" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <strong>Start</strong>
+        </button>
+        <div class="taskbar-divider" aria-hidden="true"></div>
+        <div id="task-buttons" class="task-buttons"></div>
+        <div class="tray">
+          <span class="tray-speaker" aria-hidden="true">◖))</span>
+          <time id="clock" aria-label="Current time"></time>
+        </div>
       </footer>
+
+      <nav id="start-menu" class="start-menu" aria-label="Start menu" hidden>
+        <div class="start-banner">
+          <span class="start-user-avatar" aria-hidden="true">W</span>
+          <strong>Will</strong>
+        </div>
+        <div class="start-items">
+          <button data-app="my-computer"><span class="menu-icon computer-mini">▣</span>My Computer</button>
+          <button data-app="my-documents"><span class="menu-icon documents-mini">▰</span>My Documents</button>
+          <button data-app="github"><span class="menu-icon github-mini">GH</span>GitHub</button>
+          <button data-app="twitter"><span class="menu-icon twitter-mini">t</span>Twitter</button>
+          <button data-app="twitch"><span class="menu-icon twitch-mini">▰</span>Twitch</button>
+          <button data-app="discord"><span class="menu-icon discord-mini">W</span>WH3 Studios Discord</button>
+          <button data-app="about"><span class="menu-icon about-mini">i</span>About Will</button>
+          <div class="menu-separator"></div>
+          <button id="shutdown-button"><span class="menu-icon shutdown-mini">⏻</span>Shut Down...</button>
+        </div>
+      </nav>
     </main>
 
-    <script src="js/script.js" defer></script>
+    <section id="boot-screen" class="boot-screen" aria-label="Computer startup">
+      <div id="bios-screen" class="bios-screen">
+        <p>Will Systems Startup Utility</p>
+        <div class="bios-rule"></div>
+        <p>Copyright (C) 2007, Will Systems.</p>
+        <p>WILL PERSONAL COMPUTER</p>
+        <p>CPU: Dual Core 2.4GHz</p>
+        <p>Memory Test: <span id="memory-count">0</span>MB OK</p>
+        <p>Detecting startup devices... <span>OK</span></p>
+        <p class="bios-prompt">Press DEL to enter SETUP</p>
+      </div>
+      <div id="splash-screen" class="splash-screen" hidden>
+        <div class="splash-logo" aria-hidden="true">
+          <span class="splash-mark"><i></i><i></i><i></i><i></i></span>
+          <span>Windows Vista</span>
+        </div>
+        <p class="splash-tagline">Will personal desktop</p>
+        <div class="boot-progress"><span></span></div>
+        <p class="boot-status">Starting Windows Vista...</p>
+      </div>
+      <button id="skip-boot" class="skip-boot">Skip startup</button>
+    </section>
+
+    <section id="shutdown-screen" class="shutdown-screen" hidden>
+      <div class="shutdown-message">
+        <span class="shutdown-logo" aria-hidden="true">98</span>
+        <p>It's now safe to turn off your computer.</p>
+        <button id="restart-button">Restart</button>
+      </div>
+    </section>
   </body>
 </html>

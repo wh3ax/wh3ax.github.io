@@ -1,194 +1,426 @@
-// Simple interactions for the link hub
-document.addEventListener('DOMContentLoaded', () => {
-  const emailLink = document.getElementById('email-link');
-  if (emailLink) {
-    emailLink.addEventListener('click', (e) => {
-      e.preventDefault();
-      const email = 'wh3axx@gmail.com';
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(email).then(() => {
-          const prev = emailLink.textContent;
-          emailLink.textContent = 'Email copied — ' + email;
-          setTimeout(() => { emailLink.textContent = prev; }, 3000);
-        }).catch(() => { location.href = 'mailto:' + email; });
-      } else {
-        location.href = 'mailto:' + email;
-      }
+document.addEventListener("DOMContentLoaded", () => {
+  const desktop = document.getElementById("desktop");
+  const windows = document.getElementById("windows");
+  const taskButtons = document.getElementById("task-buttons");
+  const startButton = document.getElementById("start-button");
+  const startMenu = document.getElementById("start-menu");
+  const bootScreen = document.getElementById("boot-screen");
+  const biosScreen = document.getElementById("bios-screen");
+  const splashScreen = document.getElementById("splash-screen");
+  const shutdownScreen = document.getElementById("shutdown-screen");
+  const apps = {
+    "my-computer": {
+      title: "My Computer",
+      summary: "A very important computer containing folders and links.",
+      icon: "computer-icon",
+      kind: "computer"
+    },
+    "my-documents": {
+      title: "My Documents",
+      summary: "Junior and secondary school notes, filed with questionable organisation.",
+      icon: "folder-icon",
+      kind: "documents"
+    },
+    "junior-ict": {
+      title: "junior-ict.txt",
+      kind: "text",
+      text: "JUNIOR SCHOOL ICT — TERM 2\n\nToday we learned to save our work. I named my file my_story_FINAL_reallyfinal.doc and saved it to the floppy disk. The teacher said not to touch it until next week.\n\nI have also copied the story into my exercise book in pencil. This is the backup system. The floppy is now in a safe place, which means nobody knows where it is."
+    },
+    "secondary-planner": {
+      title: "secondary-planner.txt",
+      kind: "text",
+      text: "SECONDARY SCHOOL PLANNER — MONDAY\n\nRemember: PE kit, science homework, permission slip.\n\nI wrote this list in my planner, then left the planner in my locker. I brought my PE kit to school, which is not the same as bringing it to PE.\n\nTutor signature: pending. Excuse: the planner is having a very busy day in the locker."
+    },
+    "ict-group-project": {
+      title: "ict-group-project.txt",
+      kind: "text",
+      text: "ICT ROOM — GROUP PROJECT\n\nFour of us, one desktop computer, one shared mouse. I was put in charge of the title page. It now has WordArt, a gradient, and a flame effect that the group agreed was \"probably professional.\"\n\nThe teacher asked for a short presentation. We spent the whole lesson choosing a font, so the title page is ready for its own presentation."
+    },
+    "msn-evening": {
+      title: "msn-evening.txt",
+      kind: "text",
+      text: "AFTER SCHOOL — 8:16 PM\n\nFinally signed into MSN on the family computer. My status says \"Doing homework\" and I have opened a blank document to maintain credibility.\n\nSomeone downstairs picked up the phone and the internet disconnected. The homework is still blank, but my status message looks extremely responsible."
+    },
+    github: {
+      title: "GitHub",
+      url: "https://github.com/wh3ax",
+      summary: "Projects, code, and things I'm building.",
+      icon: "github-icon",
+      badge: "GH"
+    },
+    twitter: {
+      title: "Twitter",
+      url: "https://twitter.com/wh3ax",
+      summary: "Find me on Twitter.",
+      icon: "twitter-icon",
+      badge: "t"
+    },
+    twitch: {
+      title: "Twitch",
+      url: "https://twitch.tv/wh3ax",
+      summary: "Catch me on Twitch.",
+      icon: "twitch-icon",
+      badge: "▰"
+    },
+    discord: {
+      title: "WH3 Studios Discord",
+      url: "https://discord.gg/jhS9Q948jN",
+      summary: "Join the WH3 Studios Discord community.",
+      icon: "discord-icon",
+      badge: "W"
+    },
+    about: {
+      title: "About Will",
+      summary: "Cybersecurity IT Guy and Designer.",
+      icon: "info-icon",
+      badge: "i",
+      kind: "about"
+    }
+  };
+  let topZ = 10;
+  let bootTimers = [];
+  let memoryTimer = null;
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function makeIcon(app) {
+    if (app.kind === "computer") {
+      const icon = element("span", "icon-art computer-icon");
+      icon.setAttribute("aria-hidden", "true");
+      icon.append(element("span"));
+      return icon;
+    }
+    if (app.kind === "documents") return element("span", "icon-art folder-icon");
+    if (app.kind === "text") return element("span", "icon-art text-icon", "TXT");
+    return element("span", `icon-art web-icon ${app.icon}`, app.badge);
+  }
+
+  function makeExternalLink(app) {
+    const link = element("a", "classic-link", `Visit ${app.title}`);
+    link.href = app.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    return link;
+  }
+
+  function buildWindowContent(content, key) {
+    const app = apps[key];
+    if (app.kind === "computer") {
+      content.append(
+        element("h2", "", "My Computer"),
+        element("p", "explorer-path", "C:\\")
+      );
+      content.append(element("h3", "folder-group-title", "Folders"));
+      const list = element("div", "file-list");
+      const documents = element("button", "file-shortcut");
+      documents.type = "button";
+      documents.dataset.app = "my-documents";
+      documents.append(makeIcon(apps["my-documents"]), element("span", "", "My Documents"));
+      list.append(documents);
+      content.append(list, element("h3", "folder-group-title", "Internet Shortcuts"));
+      const links = element("div", "file-list");
+      ["github", "twitter", "twitch", "discord"].forEach((appKey) => {
+        const shortcut = element("button", "file-shortcut");
+        shortcut.type = "button";
+        shortcut.dataset.app = appKey;
+        shortcut.append(makeIcon(apps[appKey]), element("span", "", apps[appKey].title));
+        links.append(shortcut);
+      });
+      content.append(links, element("div", "explorer-status", "5 objects"));
+      return;
+    }
+
+    if (app.kind === "documents") {
+      content.append(
+        element("h2", "", app.title),
+        element("p", "explorer-path", "C:\\My Documents")
+      );
+      const list = element("div", "file-list");
+      ["junior-ict", "secondary-planner", "ict-group-project", "msn-evening"].forEach((fileKey) => {
+        const shortcut = element("button", "file-shortcut");
+        shortcut.type = "button";
+        shortcut.dataset.app = fileKey;
+        shortcut.append(makeIcon(apps[fileKey]), element("span", "", apps[fileKey].title));
+        list.append(shortcut);
+      });
+      content.append(
+        list,
+        element("div", "explorer-status", "4 objects · Select a text file to open it")
+      );
+      return;
+    }
+
+    if (app.kind === "text") {
+      content.append(
+        element("pre", "notepad-text", app.text),
+        element("div", "explorer-status", "Notepad · Plain text · All original content")
+      );
+      return;
+    }
+
+    if (app.kind === "about") {
+      const profile = element("div", "profile-line");
+      const avatar = element("img", "profile-avatar");
+      avatar.src = "https://avatars.githubusercontent.com/wh3ax?s=220";
+      avatar.alt = "Will's GitHub profile picture";
+      profile.append(avatar);
+      const detail = element("div");
+      detail.append(element("h2", "", "Will"), element("p", "app-summary", app.summary));
+      profile.append(detail);
+      content.append(profile);
+      const links = element("div", "app-links");
+      links.append(makeExternalLink(apps.github));
+      content.append(links);
+      return;
+    }
+
+    content.append(
+      element("h2", "", app.title),
+      element("p", "app-summary", app.summary)
+    );
+    const links = element("div", "app-links");
+    links.append(makeExternalLink(app));
+    content.append(links);
+  }
+
+  function focusWindow(win) {
+    topZ += 1;
+    win.style.zIndex = String(topZ);
+    windows.querySelectorAll(".app-window").forEach((other) => {
+      other.classList.toggle("is-inactive", other !== win);
+    });
+    taskButtons.querySelectorAll(".task-button").forEach((button) => {
+      button.classList.toggle("is-active", button.dataset.window === win.dataset.window);
     });
   }
 
-  // subtle reveal for cards
-  const cards = document.querySelectorAll('.card');
-  const io = new IntersectionObserver((entries, obs) => {
-    entries.forEach(ent => {
-      if (ent.isIntersecting) {
-        ent.target.style.opacity = '1';
-        ent.target.style.transform = 'none';
-        obs.unobserve(ent.target);
+  function openApp(key) {
+    const app = apps[key];
+    if (!app) return;
+    closeStartMenu();
+
+    let win = windows.querySelector(`[data-app-window="${key}"]`);
+    if (win) {
+      win.hidden = false;
+      win.classList.remove("is-minimized");
+      focusWindow(win);
+      return;
+    }
+
+    const windowId = `${key}-${Date.now()}`;
+    win = element("section", "app-window");
+    win.dataset.appWindow = key;
+    win.dataset.window = windowId;
+    win.setAttribute("aria-label", `${app.title} window`);
+    win.tabIndex = -1;
+
+    const titlebar = element("header", "window-titlebar");
+    const titleIcon = makeIcon(app);
+    titleIcon.classList.add("window-app-icon");
+    titlebar.append(titleIcon, element("span", "window-title", app.title));
+
+    const controls = element("div", "window-controls");
+    [
+      ["minimize", "_", `Minimize ${app.title}`],
+      ["maximize", "□", `Maximize ${app.title}`],
+      ["close", "×", `Close ${app.title}`]
+    ].forEach(([action, label, accessibleName]) => {
+      const button = element("button", "window-control", label);
+      button.type = "button";
+      button.dataset.action = action;
+      button.setAttribute("aria-label", accessibleName);
+      controls.append(button);
+    });
+    titlebar.append(controls);
+
+    const content = element("div", "window-content");
+    buildWindowContent(content, key);
+    win.append(titlebar, content);
+    windows.append(win);
+
+    const task = element("button", "task-button", app.title);
+    task.type = "button";
+    task.dataset.window = windowId;
+    task.setAttribute("aria-label", `Show ${app.title}`);
+    taskButtons.append(task);
+    task.addEventListener("click", () => {
+      if (win.hidden) {
+        win.hidden = false;
+        win.classList.remove("is-minimized");
+        focusWindow(win);
+      } else if (win.style.zIndex === String(topZ) && !win.classList.contains("is-minimized")) {
+        minimizeWindow(win);
+      } else {
+        focusWindow(win);
       }
     });
-  }, {threshold: 0.06});
 
-  cards.forEach(c => {
-    c.style.opacity = '0';
-    c.style.transform = 'translateY(6px)';
-    c.style.transition = 'opacity 420ms ease, transform 420ms ease';
-    io.observe(c);
+    win.addEventListener("pointerdown", () => focusWindow(win));
+    titlebar.addEventListener("pointerdown", (event) => startDrag(event, win, titlebar));
+    focusWindow(win);
+  }
+
+  function minimizeWindow(win) {
+    win.hidden = true;
+    win.classList.add("is-minimized");
+    taskButtons.querySelector(`[data-window="${win.dataset.window}"]`)?.classList.remove("is-active");
+  }
+
+  function closeWindow(win) {
+    taskButtons.querySelector(`[data-window="${win.dataset.window}"]`)?.remove();
+    win.remove();
+  }
+
+  function startDrag(event, win, titlebar) {
+    if (event.button !== 0 || event.target.closest("button") || win.classList.contains("is-maximized")) return;
+    event.preventDefault();
+    const bounds = win.getBoundingClientRect();
+    const offsetX = event.clientX - bounds.left;
+    const offsetY = event.clientY - bounds.top;
+    win.style.left = `${bounds.left}px`;
+    win.style.top = `${bounds.top}px`;
+    win.style.transform = "none";
+    titlebar.setPointerCapture(event.pointerId);
+
+    function move(moveEvent) {
+      const maxLeft = Math.max(0, window.innerWidth - win.offsetWidth);
+      const taskbarHeight = document.querySelector(".taskbar").offsetHeight;
+      const maxTop = Math.max(0, window.innerHeight - taskbarHeight - titlebar.offsetHeight);
+      win.style.left = `${Math.max(0, Math.min(maxLeft, moveEvent.clientX - offsetX))}px`;
+      win.style.top = `${Math.max(0, Math.min(maxTop, moveEvent.clientY - offsetY))}px`;
+    }
+
+    function stop() {
+      titlebar.removeEventListener("pointermove", move);
+      titlebar.removeEventListener("pointerup", stop);
+      titlebar.removeEventListener("pointercancel", stop);
+    }
+
+    titlebar.addEventListener("pointermove", move);
+    titlebar.addEventListener("pointerup", stop);
+    titlebar.addEventListener("pointercancel", stop);
+  }
+
+  function toggleMaximize(win) {
+    if (win.classList.contains("is-maximized")) {
+      win.classList.remove("is-maximized");
+      win.style.top = win.dataset.restoreTop || "50%";
+      win.style.left = win.dataset.restoreLeft || "50%";
+      win.style.transform = win.dataset.restoreTransform || "translate(-50%, -50%)";
+    } else {
+      win.dataset.restoreTop = win.style.top;
+      win.dataset.restoreLeft = win.style.left;
+      win.dataset.restoreTransform = win.style.transform;
+      win.classList.add("is-maximized");
+      win.style.top = "0";
+      win.style.left = "0";
+      win.style.transform = "none";
+    }
+    focusWindow(win);
+  }
+
+  function closeStartMenu() {
+    startMenu.hidden = true;
+    startButton.classList.remove("is-pressed");
+    startButton.setAttribute("aria-expanded", "false");
+  }
+
+  function toggleStartMenu() {
+    const open = startMenu.hidden;
+    startMenu.hidden = !open;
+    startButton.classList.toggle("is-pressed", open);
+    startButton.setAttribute("aria-expanded", String(open));
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const time = now.toLocaleTimeString([], {
+      hour: "numeric",
+      minute: "2-digit"
+    });
+    document.getElementById("clock").textContent = time;
+    document.getElementById("gadget-clock").textContent = time;
+  }
+
+  function finishBoot() {
+    bootTimers.forEach(window.clearTimeout);
+    bootTimers = [];
+    if (memoryTimer !== null) {
+      window.clearInterval(memoryTimer);
+      memoryTimer = null;
+    }
+    bootScreen.hidden = true;
+    desktop.inert = false;
+    desktop.focus({ preventScroll: true });
+  }
+
+  function startBoot() {
+    shutdownScreen.hidden = true;
+    bootScreen.hidden = false;
+    desktop.inert = true;
+    biosScreen.hidden = false;
+    splashScreen.hidden = true;
+    const memoryCount = document.getElementById("memory-count");
+    const started = Date.now();
+    if (memoryTimer !== null) window.clearInterval(memoryTimer);
+    memoryTimer = window.setInterval(() => {
+      memoryCount.textContent = String(Math.min(4096, Math.floor((Date.now() - started) * 3)));
+    }, 40);
+    bootTimers.push(window.setTimeout(() => {
+      if (memoryTimer !== null) {
+        window.clearInterval(memoryTimer);
+        memoryTimer = null;
+      }
+      memoryCount.textContent = "4096";
+      biosScreen.hidden = true;
+      splashScreen.hidden = false;
+    }, 1450));
+    bootTimers.push(window.setTimeout(finishBoot, 3900));
+  }
+
+  desktop.addEventListener("click", (event) => {
+    const shortcut = event.target.closest("[data-app]");
+    if (shortcut) openApp(shortcut.dataset.app);
+
+    const control = event.target.closest("[data-action]");
+    if (!control) return;
+    const win = control.closest(".app-window");
+    if (control.dataset.action === "close") closeWindow(win);
+    if (control.dataset.action === "minimize") minimizeWindow(win);
+    if (control.dataset.action === "maximize") toggleMaximize(win);
   });
 
-  const codeFlash = document.querySelector('.code-flash');
-  const payloads = [
-    'auth.service :: handshake complete\n> AES-256 // tunnel stable',
-    'root@wh3ax:~$ nmap -sV 10.0.0.1\nPORT 443/tcp OPEN // encrypted',
-    'SIG_CHECK: 0x7F3A9C\nFIREWALL STATUS :: ACTIVE',
-    'packet.route = ["secure", "obscured", "verified"]\nstatus: ONLINE'
-  ];
+  startMenu.addEventListener("click", (event) => {
+    const shortcut = event.target.closest("[data-app]");
+    if (shortcut) openApp(shortcut.dataset.app);
+  });
+  startButton.addEventListener("click", toggleStartMenu);
+  document.getElementById("skip-boot").addEventListener("click", finishBoot);
+  document.getElementById("shutdown-button").addEventListener("click", () => {
+    closeStartMenu();
+    desktop.inert = true;
+    shutdownScreen.hidden = false;
+  });
+  document.getElementById("restart-button").addEventListener("click", startBoot);
+  document.addEventListener("pointerdown", (event) => {
+    if (!startMenu.hidden && !startMenu.contains(event.target) && !startButton.contains(event.target)) {
+      closeStartMenu();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !startMenu.hidden) closeStartMenu();
+    if (event.key === "Escape" && startMenu.hidden) {
+      const focused = windows.querySelector(".app-window:not([hidden])");
+      if (focused) closeWindow(focused);
+    }
+  });
 
-  function flashCode() {
-    if (!codeFlash) return;
-    codeFlash.textContent = payloads[Math.floor(Math.random() * payloads.length)];
-    codeFlash.classList.remove('is-active');
-    void codeFlash.offsetWidth;
-    codeFlash.classList.add('is-active');
-    window.setTimeout(() => codeFlash.classList.remove('is-active'), 1800);
-    window.setTimeout(flashCode, 6500 + Math.random() * 7000);
-  }
-
-  window.setTimeout(flashCode, 2200);
+  updateClock();
+  window.setInterval(updateClock, 15000);
+  startBoot();
 });
-
-// Digital signal particles for the cyber background
-(function starfield(){
-  const canvas = document.getElementById('starfield-canvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-
-  let w = canvas.width = window.innerWidth;
-  let h = canvas.height = window.innerHeight;
-
-  const stars = [];
-  const STAR_COUNT = Math.floor((w * h) / 18000);
-
-  function rand(min, max){ return Math.random() * (max - min) + min }
-
-  function createStars(){
-    stars.length = 0;
-    for (let i=0;i<STAR_COUNT;i++){
-      stars.push({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        r: rand(0.5, 1.4),
-        baseAlpha: rand(0.15, 0.9),
-        phase: Math.random() * Math.PI * 2,
-        speed: rand(0.002, 0.012)
-      });
-    }
-  }
-
-  function resize(){
-    w = canvas.width = window.innerWidth;
-    h = canvas.height = window.innerHeight;
-    createStars();
-  }
-
-  window.addEventListener('resize', resize);
-
-  // occasional shooting star
-  let shootTimer = rand(3000, 9000);
-  let cometTimer = rand(8000, 16000);
-  function draw(t){
-    ctx.clearRect(0,0,w,h);
-    // draw dim signal particles and occasional data streaks
-    for (const s of stars){
-      const a = s.baseAlpha + Math.sin(s.phase + t * s.speed) * 0.35 * s.baseAlpha;
-      ctx.beginPath();
-      ctx.fillStyle = `rgba(109,255,240,${Math.max(0, Math.min(1, a))})`;
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
-      ctx.fill();
-      s.phase += 0.002 + s.speed * 0.5;
-    }
-
-    // occasional data streak
-    shootTimer -= 16.6; // approx per-frame
-    if (shootTimer <= 0){
-      launchShootingStar();
-      shootTimer = rand(4000, 14000);
-    }
-    // brighter green signal streak
-    cometTimer -= 16.6;
-    if (cometTimer <= 0){
-      launchComet();
-      cometTimer = rand(12000, 30000);
-    }
-    // animate active shooting stars
-    if (starfield.shooting && starfield.shooting.length){
-      for (let i = starfield.shooting.length -1; i >=0; i--){
-        const ss = starfield.shooting[i];
-        ss.x += ss.vx; ss.y += ss.vy; ss.life -= 1;
-        ctx.beginPath();
-        const grad = ctx.createLinearGradient(ss.x, ss.y, ss.x-ss.vx*10, ss.y-ss.vy*10);
-        grad.addColorStop(0, 'rgba(184,255,61,0.98)');
-        grad.addColorStop(1, 'rgba(184,255,61,0)');
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = ss.width;
-        ctx.beginPath();
-        ctx.moveTo(ss.x, ss.y);
-        ctx.lineTo(ss.x - ss.vx*6, ss.y - ss.vy*6);
-        ctx.stroke();
-        if (ss.life <= 0 || ss.x < -50 || ss.x > w+50 || ss.y < -50 || ss.y > h+50) starfield.shooting.splice(i,1);
-      }
-    }
-
-    // animate comets
-    if (starfield.comets && starfield.comets.length){
-      for (let i = starfield.comets.length -1; i >=0; i--){
-        const c = starfield.comets[i];
-        c.x += c.vx; c.y += c.vy; c.life -= 1;
-        // tail
-        const tx = c.x - c.vx * 8;
-        const ty = c.y - c.vy * 8;
-        const grad = ctx.createLinearGradient(c.x, c.y, tx, ty);
-        grad.addColorStop(0, 'rgba(109,255,240,0.96)');
-        grad.addColorStop(0.3, 'rgba(0,255,170,0.62)');
-        grad.addColorStop(1, 'rgba(0,255,170,0)');
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = c.width;
-        ctx.beginPath();
-        ctx.moveTo(c.x, c.y);
-        ctx.lineTo(tx, ty);
-        ctx.stroke();
-        // head
-        ctx.beginPath();
-        ctx.fillStyle = 'rgba(109,255,240,0.95)';
-        ctx.arc(c.x, c.y, c.r, 0, Math.PI*2);
-        ctx.fill();
-        if (c.life <= 0 || c.x < -80 || c.x > w+80 || c.y < -80 || c.y > h+80) starfield.comets.splice(i,1);
-      }
-    }
-
-    requestAnimationFrame(draw);
-  }
-
-  function launchShootingStar(){
-    const startX = Math.random() < 0.5 ? -50 : w + 50;
-    const startY = Math.random() * (h * 0.6);
-    const vx = (startX < 0 ? 1 : -1) * rand(8, 14);
-    const vy = rand(1, 4) * (Math.random() < 0.5 ? 1 : -1);
-    starfield.shooting.push({x:startX,y:startY,vx,vy,life:rand(30,80),width:rand(1,2.4)});
-  }
-
-  function launchComet(){
-    const fromLeft = Math.random() < 0.5;
-    const startX = fromLeft ? -80 : w + 80;
-    const startY = Math.random() * (h * 0.5);
-    const vx = (fromLeft ? 1 : -1) * rand(6, 12);
-    const vy = rand(-1.5, 1.5);
-    starfield.comets.push({x:startX,y:startY,vx,vy,life:rand(80,160),width:rand(2,4),r:rand(1.5,3.5)});
-  }
-
-  // starfield namespace for effects
-  const starfield = { shooting: [], comets: [] };
-
-  createStars();
-  requestAnimationFrame(draw);
-})();
