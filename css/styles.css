@@ -147,6 +147,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .twitch-icon { border-radius: 6px; background: linear-gradient(145deg, #b794ee, #6841a5); }
 .discord-icon { border-radius: 10px; background: linear-gradient(145deg, #8b95ff, #4a56d2); }
 .info-icon { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(145deg, #74d4ff, #0871bd); font: bold italic 20px Georgia, serif; }
+.terminal-icon { border: 1px solid #79e89a; border-radius: 4px; background: #07140b; color: #a4ffb9; font: bold 13px monospace; text-shadow: 0 0 5px #40ff72; }
 
 .gadgets {
   position: absolute;
@@ -266,10 +267,46 @@ button { -webkit-tap-highlight-color: transparent; }
 .window-content h2 { margin: 0 0 7px; color: #173b58; font-size: 17px; font-weight: 500; }
 .window-content p { margin: 7px 0 14px; line-height: 1.5; }
 .app-summary { color: #536978; }
+.blog-location-note, .blog-status { color: #637985; font-size: 12px; }
+.blog-label { display: block; margin: 12px 0 5px; color: #31556a; font-weight: 600; }
+.blog-input {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #9bb5c3;
+  border-radius: 3px;
+  background: #fff;
+  color: #243746;
+  font: 13px "Segoe UI", Tahoma, sans-serif;
+}
+.blog-editor { min-height: 190px; resize: vertical; line-height: 1.55; }
+.blog-button {
+  min-height: 30px;
+  margin: 10px 7px 0 0;
+  padding: 5px 11px;
+  border: 1px solid #8aafc4;
+  border-radius: 4px;
+  background: linear-gradient(#fff, #dcecf4);
+  color: #155481;
+}
+.blog-button:hover { border-color: #3a91c6; background: linear-gradient(#fff, #c8e8f7); }
+.blog-button:disabled { cursor: wait; opacity: .65; }
+.blog-secondary-button { color: #405967; }
+.blog-danger-button { border-color: #c99a94; color: #8d3027; }
+.blog-toolbar { display: flex; justify-content: flex-end; gap: 5px; margin-bottom: 12px; }
+.blog-toolbar .blog-button { margin-top: 0; }
+.blog-empty { padding: 18px 10px; border: 1px dashed #b6cbd5; border-radius: 4px; color: #637985; text-align: center; }
+.blog-post-list { display: grid; gap: 12px; }
+.blog-post { padding: 12px; border: 1px solid #c5d5de; border-radius: 4px; background: #fff; }
+.blog-post h3 { margin: 0; color: #173b58; font-size: 16px; }
+.blog-post-date { margin: 5px 0 10px !important; color: #637985; font-size: 11px; }
+.blog-post-body { margin: 0 0 8px !important; white-space: pre-wrap; overflow-wrap: anywhere; }
+.blog-post-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.blog-post-actions .blog-button { margin: 0; }
 .profile-line { display: flex; align-items: center; gap: 13px; }
 .profile-avatar { width: 56px; height: 56px; border: 1px solid #8da7b7; border-radius: 4px; object-fit: cover; }
 .app-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
-.classic-link, .dialog-button {
+.classic-link {
   display: inline-flex;
   min-height: 29px;
   align-items: center;
@@ -282,8 +319,8 @@ button { -webkit-tap-highlight-color: transparent; }
   color: #155481;
   text-decoration: none;
 }
-.classic-link:hover, .dialog-button:hover { border-color: #3a91c6; background: linear-gradient(#fff, #c8e8f7); }
-.classic-link:active, .dialog-button:active { background: #c6dce7; }
+.classic-link:hover { border-color: #3a91c6; background: linear-gradient(#fff, #c8e8f7); }
+.classic-link:active { background: #c6dce7; }
 .file-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .explorer-path {
   margin: 0 0 12px;
@@ -508,6 +545,54 @@ button { -webkit-tap-highlight-color: transparent; }
 .shutdown-logo { display: block; margin-bottom: 24px; color: #bceeff; font: 300 45px "Segoe UI", sans-serif; text-shadow: 0 0 18px #42a8e7; }
 .shutdown-message p { margin-bottom: 24px; }
 .shutdown-message button { padding: 7px 20px; border: 1px solid rgba(255, 255, 255, .6); border-radius: 4px; background: linear-gradient(#e9f8ff, #9dcde4); color: #183c53; }
+
+.hacked-view {
+  position: fixed;
+  z-index: 15000;
+  inset: 0;
+  display: grid;
+  overflow: auto;
+  place-items: center;
+  padding: 18px;
+  background: radial-gradient(ellipse at 50% 35%, #102315, #050907 72%);
+  color: #a4ffb9;
+  cursor: default;
+  user-select: text;
+}
+.hack-console {
+  width: min(820px, 100%);
+  max-height: calc(100vh - 36px);
+  overflow: auto;
+  border: 1px solid #3b8b52;
+  border-radius: 7px;
+  background: rgba(3, 10, 5, .96);
+  box-shadow: 0 0 35px rgba(37, 255, 92, .18), inset 0 0 28px rgba(52, 255, 99, .05);
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+.hack-header {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 13px;
+  border-bottom: 1px solid #245631;
+  background: #0c180f;
+  color: #b6ffc5;
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+.hack-lights { display: flex; gap: 5px; }
+.hack-lights i { width: 8px; height: 8px; border-radius: 50%; background: #fc5b50; }
+.hack-lights i:nth-child(2) { background: #edc94c; }
+.hack-lights i:nth-child(3) { background: #58d978; }
+.hack-content { padding: clamp(16px, 4vw, 34px); text-align: center; }
+.hack-warning { margin: 0 0 22px; color: #ffe083; font: 600 12px/1.5 "Segoe UI", sans-serif; }
+.hack-content h1 { margin: 0 0 22px; color: #ff625a; font-size: clamp(20px, 4vw, 34px); letter-spacing: .06em; text-shadow: 0 0 12px rgba(255, 49, 49, .45); }
+.hack-code { margin: 0 auto 18px; padding: 14px; border: 1px solid #245631; background: #020704; color: #85ff9e; font: 12px/1.8 "Cascadia Code", Consolas, monospace; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+.hack-fish { display: block; width: min(300px, 75vw); height: auto; margin: 16px auto; border: 1px solid #337346; box-shadow: 0 0 20px rgba(78, 255, 120, .25); }
+.hack-status { color: #b9ffc8; font: 12px/1.5 "Segoe UI", sans-serif; }
+.hack-return { margin-top: 12px; padding: 9px 16px; border: 1px solid #66db85; border-radius: 4px; background: #12341b; color: #d3ffdc; font-weight: 600; }
+.hack-return:hover { background: #1d512b; }
 
 @media (max-width: 760px) {
   .gadgets { right: 8px; width: 145px; }

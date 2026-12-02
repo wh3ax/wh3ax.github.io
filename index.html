@@ -41,6 +41,10 @@
           <span class="icon-art info-icon" aria-hidden="true">i</span>
           <span>About Will</span>
         </button>
+        <button class="desktop-icon" data-action="show-hacked-view" aria-label="Show simulated hacked view">
+          <span class="icon-art terminal-icon" aria-hidden="true">&gt;_</span>
+          <span>Hacked View</span>
+        </button>
       </div>
 
       <aside class="gadgets" aria-label="Desktop gadgets">
@@ -93,6 +97,29 @@
         </div>
       </nav>
     </main>
+
+    <section id="hacked-view" class="hacked-view" role="dialog" aria-modal="true" aria-labelledby="hack-title" hidden>
+      <audio id="hack-audio" src="music/spinning-seal.mp3" loop preload="auto"></audio>
+      <div class="hack-console">
+        <header class="hack-header">
+          <span class="hack-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>WILL SYSTEMS // INCIDENT CONSOLE</span>
+        </header>
+        <div class="hack-content">
+          <p class="hack-warning">BLUB BLUB BLUB</p>
+          <h1 id="hack-title">UNAUTHORIZED ACCESS DETECTED</h1>
+          <pre class="hack-code"><code>&gt; scanning local network...
+&gt; firewall.status       = "under inspection"
+&gt; security.protocol     = "very dramatic"
+&gt; intruder.identity     = "???"
+&gt; launching fish-spin.gif
+&gt; response              = "please enjoy the fish"</code></pre>
+          <img class="hack-fish" src="images/fish-spin.gif" alt="A fish spinning" />
+          <p class="hack-status" aria-live="polite">SYSTEM STATUS: Don't worry. Your computer is fine.</p>
+          <button id="return-from-hack" class="hack-return">Return to desktop</button>
+        </div>
+      </div>
+    </section>
 
     <section id="boot-screen" class="boot-screen" aria-label="Computer startup">
       <div id="bios-screen" class="bios-screen">

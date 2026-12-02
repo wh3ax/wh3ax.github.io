@@ -8,6 +8,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const biosScreen = document.getElementById("bios-screen");
   const splashScreen = document.getElementById("splash-screen");
   const shutdownScreen = document.getElementById("shutdown-screen");
+  const hackedView = document.getElementById("hacked-view");
+  const returnFromHack = document.getElementById("return-from-hack");
+  const hackAudio = document.getElementById("hack-audio");
+  const blogDatabaseName = "wh3ax-private-blog";
+  const blogStoreName = "vault";
+  const blogVaultId = "private-blog";
+  const blogVersion = 1;
+  const blogIterations = 600000;
+  const blogAdditionalData = new TextEncoder().encode("wh3ax-private-blog-v1");
+  let blogDatabasePromise;
+  let blogEnvelope = null;
+  let blogKey = null;
+  let blogPosts = [];
   const apps = {
     "my-computer": {
       title: "My Computer",
@@ -17,29 +30,9 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     "my-documents": {
       title: "My Documents",
-      summary: "Junior and secondary school notes, filed with questionable organisation.",
+      summary: "A passphrase-protected private blog.",
       icon: "folder-icon",
       kind: "documents"
-    },
-    "junior-ict": {
-      title: "junior-ict.txt",
-      kind: "text",
-      text: "JUNIOR SCHOOL ICT — TERM 2\n\nToday we learned to save our work. I named my file my_story_FINAL_reallyfinal.doc and saved it to the floppy disk. The teacher said not to touch it until next week.\n\nI have also copied the story into my exercise book in pencil. This is the backup system. The floppy is now in a safe place, which means nobody knows where it is."
-    },
-    "secondary-planner": {
-      title: "secondary-planner.txt",
-      kind: "text",
-      text: "SECONDARY SCHOOL PLANNER — MONDAY\n\nRemember: PE kit, science homework, permission slip.\n\nI wrote this list in my planner, then left the planner in my locker. I brought my PE kit to school, which is not the same as bringing it to PE.\n\nTutor signature: pending. Excuse: the planner is having a very busy day in the locker."
-    },
-    "ict-group-project": {
-      title: "ict-group-project.txt",
-      kind: "text",
-      text: "ICT ROOM — GROUP PROJECT\n\nFour of us, one desktop computer, one shared mouse. I was put in charge of the title page. It now has WordArt, a gradient, and a flame effect that the group agreed was \"probably professional.\"\n\nThe teacher asked for a short presentation. We spent the whole lesson choosing a font, so the title page is ready for its own presentation."
-    },
-    "msn-evening": {
-      title: "msn-evening.txt",
-      kind: "text",
-      text: "AFTER SCHOOL — 8:16 PM\n\nFinally signed into MSN on the family computer. My status says \"Doing homework\" and I have opened a blank document to maintain credibility.\n\nSomeone downstairs picked up the phone and the internet disconnected. The homework is still blank, but my status message looks extremely responsible."
     },
     github: {
       title: "GitHub",
@@ -88,6 +81,353 @@ document.addEventListener("DOMContentLoaded", () => {
     return node;
   }
 
+  function openBlogDatabase() {
+    if (blogDatabasePromise) return blogDatabasePromise;
+    blogDatabasePromise = new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error("This browser does not support local blog storage."));
+        return;
+      }
+      const request = window.indexedDB.open(blogDatabaseName, 1);
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore(blogStoreName, { keyPath: "id" });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Could not open private blog storage."));
+      request.onblocked = () => reject(new Error("Private blog storage is blocked by another browser tab."));
+    });
+    return blogDatabasePromise;
+  }
+
+  function readBlogVault() {
+    return openBlogDatabase().then((database) => new Promise((resolve, reject) => {
+      const transaction = database.transaction(blogStoreName, "readonly");
+      const request = transaction.objectStore(blogStoreName).get(blogVaultId);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error("Could not read the private blog."));
+      transaction.onabort = () => reject(transaction.error || new Error("Could not read the private blog."));
+    }));
+  }
+
+  function writeBlogVault(envelope) {
+    return openBlogDatabase().then((database) => new Promise((resolve, reject) => {
+      const transaction = database.transaction(blogStoreName, "readwrite");
+      transaction.objectStore(blogStoreName).put(envelope);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error("Could not save the private blog."));
+      transaction.onabort = () => reject(transaction.error || new Error("Could not save the private blog."));
+    }));
+  }
+
+  async function deriveBlogKey(passphrase, salt) {
+    const material = await window.crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(passphrase),
+      "PBKDF2",
+      false,
+      ["deriveKey"]
+    );
+    return window.crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt, iterations: blogIterations, hash: "SHA-256" },
+      material,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"]
+    );
+  }
+
+  async function encryptBlogPosts(posts, key, salt) {
+    const iv = window.crypto.getRandomValues(new Uint8Array(12));
+    const plaintext = new TextEncoder().encode(JSON.stringify({ version: blogVersion, posts }));
+    const ciphertext = await window.crypto.subtle.encrypt(
+      { name: "AES-GCM", iv, additionalData: blogAdditionalData },
+      key,
+      plaintext
+    );
+    return {
+      id: blogVaultId,
+      version: blogVersion,
+      iterations: blogIterations,
+      salt,
+      iv,
+      ciphertext
+    };
+  }
+
+  function isValidBlogPosts(value) {
+    return Array.isArray(value) && value.every((post) =>
+      post &&
+      typeof post.id === "string" &&
+      typeof post.title === "string" &&
+      typeof post.body === "string" &&
+      typeof post.createdAt === "string" &&
+      typeof post.updatedAt === "string"
+    );
+  }
+
+  async function decryptBlogPosts(envelope, key) {
+    if (
+      !envelope ||
+      envelope.version !== blogVersion ||
+      envelope.iterations !== blogIterations ||
+      !(envelope.salt instanceof Uint8Array) ||
+      envelope.salt.length !== 16 ||
+      !(envelope.iv instanceof Uint8Array) ||
+      envelope.iv.length !== 12 ||
+      !(envelope.ciphertext instanceof ArrayBuffer)
+    ) {
+      throw new Error("The encrypted blog has an unsupported or invalid format.");
+    }
+    const plaintext = await window.crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: envelope.iv, additionalData: blogAdditionalData },
+      key,
+      envelope.ciphertext
+    );
+    const saved = JSON.parse(new TextDecoder().decode(plaintext));
+    if (saved.version !== blogVersion || !isValidBlogPosts(saved.posts)) {
+      throw new Error("The encrypted blog content is invalid.");
+    }
+    return saved.posts;
+  }
+
+  async function saveBlogPosts(posts) {
+    if (!blogKey || !blogEnvelope) throw new Error("Unlock the private blog before editing.");
+    const envelope = await encryptBlogPosts(posts, blogKey, blogEnvelope.salt);
+    await writeBlogVault(envelope);
+    blogEnvelope = envelope;
+    blogPosts = posts;
+  }
+
+  function blogMessage(content, message) {
+    const status = content.querySelector(".blog-status");
+    if (status) status.textContent = message;
+  }
+
+  async function renderBlog(content) {
+    content.replaceChildren(
+      element("h2", "", "My Documents"),
+      element("p", "app-summary", "This site is public, but your posts are AES-GCM encrypted in this browser and require your passphrase to read. They are not hosted or synced.")
+    );
+    const status = element("p", "blog-status", "Opening private storage…");
+    content.append(status);
+    if (!window.isSecureContext || !window.crypto?.subtle) {
+      status.textContent = "The encrypted blog requires a secure browser context (HTTPS or localhost) with Web Crypto support.";
+      return;
+    }
+    try {
+      const envelope = await readBlogVault();
+      if (!content.isConnected) return;
+      blogEnvelope = envelope;
+      renderBlogGate(content, Boolean(envelope));
+    } catch (error) {
+      console.error("Could not open private blog storage.", error);
+      if (content.isConnected) blogMessage(content, "Private blog storage is unavailable in this browser.");
+    }
+  }
+
+  function renderBlogGate(content, hasVault) {
+    content.replaceChildren(
+      element("h2", "", "My Documents"),
+      element("p", "app-summary", "Your posts are encrypted and stored only in this browser; the site itself remains public. They will not sync to other devices. If you forget the passphrase or clear browser data, posts cannot be recovered."),
+      element("p", "blog-location-note", "Use a unique passphrase with at least 14 characters.")
+    );
+    const form = element("form", "blog-auth-form");
+    const passphrase = element("input", "blog-input");
+    passphrase.type = "password";
+    passphrase.required = true;
+    passphrase.minLength = 14;
+    passphrase.autocomplete = hasVault ? "current-password" : "new-password";
+    passphrase.setAttribute("aria-label", "Blog passphrase");
+    const passphraseLabel = element("label", "blog-label", hasVault ? "Passphrase" : "Create a passphrase");
+    passphraseLabel.htmlFor = "blog-passphrase";
+    passphrase.id = "blog-passphrase";
+    form.append(passphraseLabel, passphrase);
+
+    let confirmation;
+    if (!hasVault) {
+      confirmation = element("input", "blog-input");
+      confirmation.type = "password";
+      confirmation.required = true;
+      confirmation.minLength = 14;
+      confirmation.autocomplete = "new-password";
+      confirmation.id = "blog-passphrase-confirm";
+      confirmation.setAttribute("aria-label", "Confirm blog passphrase");
+      const confirmationLabel = element("label", "blog-label", "Confirm passphrase");
+      confirmationLabel.htmlFor = confirmation.id;
+      form.append(confirmationLabel, confirmation);
+    }
+
+    const submit = element("button", "blog-button", hasVault ? "Unlock blog" : "Create encrypted blog");
+    submit.type = "submit";
+    const status = element("p", "blog-status", "");
+    form.append(submit, status);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      submit.disabled = true;
+      status.textContent = hasVault ? "Unlocking…" : "Creating encrypted blog…";
+      try {
+        if (confirmation && passphrase.value !== confirmation.value) {
+          status.textContent = "The passphrases do not match.";
+          confirmation.focus();
+          return;
+        }
+        if (hasVault) {
+          const key = await deriveBlogKey(passphrase.value, blogEnvelope.salt);
+          const posts = await decryptBlogPosts(blogEnvelope, key);
+          blogKey = key;
+          blogPosts = posts;
+        } else {
+          const salt = window.crypto.getRandomValues(new Uint8Array(16));
+          const key = await deriveBlogKey(passphrase.value, salt);
+          const envelope = await encryptBlogPosts([], key, salt);
+          await writeBlogVault(envelope);
+          blogEnvelope = envelope;
+          blogKey = key;
+          blogPosts = [];
+        }
+        renderBlogPosts(content);
+      } catch (error) {
+        if (hasVault) {
+          status.textContent = "That passphrase did not unlock the blog, or its encrypted data is damaged.";
+        } else {
+          console.error("Could not create the encrypted blog.", error);
+          status.textContent = "The encrypted blog could not be created in this browser.";
+        }
+      } finally {
+        passphrase.value = "";
+        if (confirmation) confirmation.value = "";
+        submit.disabled = false;
+      }
+    });
+    content.append(form);
+    passphrase.focus();
+  }
+
+  function renderBlogPosts(content) {
+    if (!blogKey) {
+      renderBlog(content);
+      return;
+    }
+    content.replaceChildren(
+      element("h2", "", "My Documents"),
+      element("p", "app-summary", "Private blog · encrypted in this browser only")
+    );
+    const toolbar = element("div", "blog-toolbar");
+    const newPost = element("button", "blog-button", "New post");
+    newPost.type = "button";
+    newPost.addEventListener("click", () => renderBlogEditor(content, null));
+    const lock = element("button", "blog-button blog-secondary-button", "Lock");
+    lock.type = "button";
+    lock.addEventListener("click", () => {
+      blogKey = null;
+      blogPosts = [];
+      blogEnvelope = null;
+      renderBlog(content);
+    });
+    toolbar.append(newPost, lock);
+    content.append(toolbar);
+
+    if (!blogPosts.length) {
+      content.append(element("p", "blog-empty", "No posts yet. Create your first post to get started."));
+      return;
+    }
+    const posts = element("div", "blog-post-list");
+    blogPosts.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).forEach((post) => {
+      const article = element("article", "blog-post");
+      article.append(
+        element("h3", "", post.title),
+        element("p", "blog-post-date", `Updated ${new Date(post.updatedAt).toLocaleString()}`),
+        element("p", "blog-post-body", post.body)
+      );
+      const actions = element("div", "blog-post-actions");
+      const edit = element("button", "blog-button", "Edit");
+      edit.type = "button";
+      edit.addEventListener("click", () => renderBlogEditor(content, post));
+      const remove = element("button", "blog-button blog-danger-button", "Delete");
+      remove.type = "button";
+      remove.addEventListener("click", async () => {
+        if (!window.confirm(`Delete "${post.title}" permanently?`)) return;
+        remove.disabled = true;
+        try {
+          await saveBlogPosts(blogPosts.filter((item) => item.id !== post.id));
+          renderBlogPosts(content);
+        } catch (error) {
+          console.error("Could not delete blog post.", error);
+          window.alert("The post could not be deleted from encrypted storage.");
+          remove.disabled = false;
+        }
+      });
+      actions.append(edit, remove);
+      article.append(actions);
+      posts.append(article);
+    });
+    content.append(posts);
+  }
+
+  function renderBlogEditor(content, post) {
+    const editing = post !== null;
+    const title = element("input", "blog-input");
+    title.type = "text";
+    title.required = true;
+    title.maxLength = 160;
+    title.value = post?.title || "";
+    title.setAttribute("aria-label", "Post title");
+    title.id = "blog-post-title";
+    const titleLabel = element("label", "blog-label", "Title");
+    titleLabel.htmlFor = title.id;
+    const body = element("textarea", "blog-input blog-editor");
+    body.required = true;
+    body.maxLength = 100000;
+    body.value = post?.body || "";
+    body.setAttribute("aria-label", "Post text");
+    body.id = "blog-post-body";
+    const bodyLabel = element("label", "blog-label", "Post");
+    bodyLabel.htmlFor = body.id;
+    const form = element("form", "blog-post-form");
+    const save = element("button", "blog-button", editing ? "Save changes" : "Publish post");
+    save.type = "submit";
+    const cancel = element("button", "blog-button blog-secondary-button", "Cancel");
+    cancel.type = "button";
+    cancel.addEventListener("click", () => renderBlogPosts(content));
+    const status = element("p", "blog-status", "");
+    form.append(titleLabel, title, bodyLabel, body, save, cancel, status);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      save.disabled = true;
+      status.textContent = "Encrypting and saving…";
+      const now = new Date().toISOString();
+      const nextPost = {
+        id: post?.id || window.crypto.randomUUID(),
+        title: title.value.trim(),
+        body: body.value,
+        createdAt: post?.createdAt || now,
+        updatedAt: now
+      };
+      if (!nextPost.title) {
+        status.textContent = "Enter a title for this post.";
+        title.focus();
+        save.disabled = false;
+        return;
+      }
+      try {
+        const nextPosts = editing
+          ? blogPosts.map((item) => item.id === post.id ? nextPost : item)
+          : blogPosts.concat(nextPost);
+        await saveBlogPosts(nextPosts);
+        renderBlogPosts(content);
+      } catch (error) {
+        console.error("Could not save blog post.", error);
+        status.textContent = "The post could not be saved to encrypted storage.";
+        save.disabled = false;
+      }
+    });
+    content.replaceChildren(
+      element("h2", "", editing ? "Edit post" : "New post"),
+      form
+    );
+    title.focus();
+  }
+
   function makeIcon(app) {
     if (app.kind === "computer") {
       const icon = element("span", "icon-art computer-icon");
@@ -96,7 +436,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return icon;
     }
     if (app.kind === "documents") return element("span", "icon-art folder-icon");
-    if (app.kind === "text") return element("span", "icon-art text-icon", "TXT");
     return element("span", `icon-art web-icon ${app.icon}`, app.badge);
   }
 
@@ -136,30 +475,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (app.kind === "documents") {
-      content.append(
-        element("h2", "", app.title),
-        element("p", "explorer-path", "C:\\My Documents")
-      );
-      const list = element("div", "file-list");
-      ["junior-ict", "secondary-planner", "ict-group-project", "msn-evening"].forEach((fileKey) => {
-        const shortcut = element("button", "file-shortcut");
-        shortcut.type = "button";
-        shortcut.dataset.app = fileKey;
-        shortcut.append(makeIcon(apps[fileKey]), element("span", "", apps[fileKey].title));
-        list.append(shortcut);
-      });
-      content.append(
-        list,
-        element("div", "explorer-status", "4 objects · Select a text file to open it")
-      );
-      return;
-    }
-
-    if (app.kind === "text") {
-      content.append(
-        element("pre", "notepad-text", app.text),
-        element("div", "explorer-status", "Notepad · Plain text · All original content")
-      );
+      renderBlog(content);
       return;
     }
 
@@ -272,6 +588,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function closeWindow(win) {
+    if (win.dataset.appWindow === "my-documents") {
+      blogKey = null;
+      blogPosts = [];
+      blogEnvelope = null;
+    }
     taskButtons.querySelector(`[data-window="${win.dataset.window}"]`)?.remove();
     win.remove();
   }
@@ -337,6 +658,29 @@ document.addEventListener("DOMContentLoaded", () => {
     startButton.setAttribute("aria-expanded", String(open));
   }
 
+  function showHackedView() {
+    closeStartMenu();
+    desktop.inert = true;
+    hackedView.hidden = false;
+    returnFromHack.focus();
+    hackAudio.currentTime = 0;
+    const playback = hackAudio.play();
+    if (playback) {
+      playback.catch((error) => {
+        console.error("Could not play hacked-view audio.", error);
+        document.querySelector(".hack-status").textContent = "The simulation is running, but audio playback was blocked by the browser.";
+      });
+    }
+  }
+
+  function hideHackedView() {
+    hackAudio.pause();
+    hackAudio.currentTime = 0;
+    hackedView.hidden = true;
+    desktop.inert = false;
+    desktop.querySelector('[data-action="show-hacked-view"]').focus();
+  }
+
   function updateClock() {
     const now = new Date();
     const time = now.toLocaleTimeString([], {
@@ -389,12 +733,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const control = event.target.closest("[data-action]");
     if (!control) return;
+    if (control.dataset.action === "show-hacked-view") {
+      showHackedView();
+      return;
+    }
     const win = control.closest(".app-window");
     if (control.dataset.action === "close") closeWindow(win);
     if (control.dataset.action === "minimize") minimizeWindow(win);
     if (control.dataset.action === "maximize") toggleMaximize(win);
   });
-
+  returnFromHack.addEventListener("click", hideHackedView);
   startMenu.addEventListener("click", (event) => {
     const shortcut = event.target.closest("[data-app]");
     if (shortcut) openApp(shortcut.dataset.app);
@@ -413,6 +761,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
   document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !hackedView.hidden) {
+      hideHackedView();
+      return;
+    }
     if (event.key === "Escape" && !startMenu.hidden) closeStartMenu();
     if (event.key === "Escape" && startMenu.hidden) {
       const focused = windows.querySelector(".app-window:not([hidden])");
